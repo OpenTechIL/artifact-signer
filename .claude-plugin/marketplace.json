@@ -1,0 +1,19 @@
+{
+  "name": "sign-artifacts",
+  "owner": {
+    "name": "Yehuda Korotkin",
+    "email": "it.is.yehuda@gmail.com"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for the sign-artifacts copyright signing tool."
+  },
+  "plugins": [
+    {
+      "name": "sign-artifacts",
+      "source": "./plugins/sign-artifacts",
+      "description": "Sign files with a copyright notice and an Ed25519 signature, and verify or inspect them.",
+      "version": "0.1.0",
+      "category": "productivity"
+    }
+  ]
+}

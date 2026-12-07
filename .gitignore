@@ -1,0 +1,33 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# Never commit keys or local config (NFR-3)
+*.key
+keys/
+.sign-artifacts/
+trusted_keys.json
+config.toml
+!docs/config.example.toml
+*.signed.*
+*.sig
+
+# OS
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Local test samples (personal files, not used by the test suite)
+tests/files/

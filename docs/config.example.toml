@@ -1,0 +1,34 @@
+# Example sign-artifacts config (schema 1).
+# The real file lives at ~/.config/sign-artifacts/config.toml (or $SIGN_ARTIFACTS_HOME/config.toml)
+# and is written by `sign-artifacts init`. Nothing here is a default in code.
+schema = 1
+
+[identity]
+name  = "Yehuda Korotkin"          # required
+email = "it.is.yehuda@gmail.com"   # required, always embedded
+phone = "053-813-8891"             # optional; embedded ONLY with --include-phone
+url   = ""                         # optional rights/contact page -> xmpRights:WebStatement
+
+[notice]
+year = "auto"                      # "auto" = UTC year of signing | "2026" | "2024-2026"
+license = "all-rights-reserved"    # | CC-BY-4.0 | CC-BY-SA-4.0 | CC-BY-ND-4.0 | CC-BY-NC-4.0 | CC-BY-NC-SA-4.0 | CC-BY-NC-ND-4.0 | custom
+license_text = ""                  # required when license = "custom"
+template = "© {year} {name}. {license_phrase}"
+image_template = "© {year} {name}"
+
+[image]
+watermark = "corner"               # corner | none
+position = "bottom-right"          # bottom-right | bottom-left | top-right | top-left
+opacity = 0.6                      # 0..1
+scale = 0.035                      # font px = scale * min(w, h)
+font_path = ""                     # optional TTF/OTF; default: Pillow's built-in font
+jpeg_quality = 95
+strip_gps = true
+strip_device_ids = true
+
+[pdf]
+footer = true
+font_size = 7.0                    # pt; shrinks down to 4.0 to fit
+
+[keys]
+active = ""                        # key_id; set by keygen
