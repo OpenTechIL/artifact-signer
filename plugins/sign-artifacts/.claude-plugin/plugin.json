@@ -1,11 +1,13 @@
 {
   "name": "sign-artifacts",
   "version": "0.1.0",
-  "description": "Sign files with a copyright notice and an Ed25519 signature, and verify or inspect signed files, using the sign-artifacts app.",
+  "description": "Sign files with a copyright notice and an Ed25519 signature, and verify or inspect signed files, using the sign-artifacts CLI.",
   "author": {
     "name": "Yehuda Korotkin",
-    "email": "it.is.yehuda@gmail.com"
+    "url": "https://github.com/OpenTechIL"
   },
+  "homepage": "https://github.com/OpenTechIL/artifact-signer",
+  "repository": "https://github.com/OpenTechIL/artifact-signer",
   "license": "MIT",
-  "keywords": ["copyright", "signing", "ed25519", "watermark", "verify"]
+  "keywords": ["copyright", "signing", "ed25519", "watermark", "verify", "provenance"]
 }

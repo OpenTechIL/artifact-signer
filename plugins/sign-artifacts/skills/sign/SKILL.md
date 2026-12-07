@@ -1,82 +1,118 @@
 ---
 name: sign
-description: Sign files with Yehuda's copyright notice + Ed25519 signature, or verify/inspect signed files, using the local sign-artifacts app. Use when the user asks to sign, copyright-stamp, watermark, protect, verify, check the signature of, or inspect text, image (PNG/JPEG/WebP) or PDF files — e.g. "sign these files", "add my copyright to this image", "is this file signed by me?", "verify output/report.pdf".
+description: Sign files with the user's copyright notice and an Ed25519 signature, or verify/inspect signed files, using the sign-artifacts CLI. Use when the user asks to sign, copyright-stamp, watermark, protect, verify, check the signature of, or inspect text, Markdown, source code, image (PNG/JPEG/WebP) or PDF files, or any file with a detached .sig. Examples - "sign these files", "add my copyright to this image", "is this file signed by me?", "verify output/report.pdf", "what's embedded in this PDF?".
 ---
 
-# sign-artifacts: sign & verify files
+# sign-artifacts: sign, verify and inspect files
 
-The app is the sign-artifacts repo (Python, uv), by default at `/Users/yehuda/Projects/OpenTech/sign-artifacts`. `$SIGN_ARTIFACTS_PROJECT` overrides that path. Always invoke it as:
+`sign-artifacts` adds a visible copyright notice plus copyright metadata to the user's own files
+and signs them with an Ed25519 key. Anyone with the matching public key can check the file is
+unchanged since signing. Project: https://github.com/OpenTechIL/artifact-signer
+
+## 1. Find the CLI
+
+Define this function in the **same** Bash call that uses it (a function, not a `$SA` variable:
+zsh does not word-split variables):
 
 ```bash
-SA() { uv run --project "${SIGN_ARTIFACTS_PROJECT:-/Users/yehuda/Projects/OpenTech/sign-artifacts}" sign-artifacts "$@"; }
-SA <command> ...
+SA() {
+  if command -v sign-artifacts >/dev/null 2>&1; then sign-artifacts "$@"
+  elif [ -n "${SIGN_ARTIFACTS_PROJECT:-}" ]; then uv run --project "$SIGN_ARTIFACTS_PROJECT" sign-artifacts "$@"
+  else uvx --from git+https://github.com/OpenTechIL/artifact-signer sign-artifacts "$@"; fi
+}
+SA --version
 ```
 
-Define the function in the same Bash call that uses it. Use a function, not a `$SA` variable, because zsh does not word-split variables.
+- An installed `sign-artifacts` (e.g. `uv tool install git+https://github.com/OpenTechIL/artifact-signer`) wins.
+- `$SIGN_ARTIFACTS_PROJECT` points at a local checkout (for contributors). `uv run --project` keeps the
+  current directory, so relative file paths still work.
+- Otherwise `uvx` runs it straight from GitHub. If `uv` is missing, tell the user to install it
+  (https://docs.astral.sh/uv/) and stop.
 
-`--project` keeps the current working directory, so relative file paths work. The owner's config and key live in `~/.config/sign-artifacts/`: identity Yehuda Korotkin <it.is.yehuda@gmail.com>, key `ed25519:3212ca51d0e84f08`. **Never read, print, copy or modify the files in `~/.config/sign-artifacts/keys/`.** They hold the private key.
+## 2. First run: identity and key
 
-## Signing
+Check with `SA config show`. If there is no config or no active key:
 
-1. Resolve the input paths and the output location. If the user didn't give an output location, use `--out-dir <dir>/output` next to the inputs, or the default `<stem>.signed<ext>` beside each file. Never use `--in-place` unless the user explicitly asks to overwrite the originals.
-2. Pick the mode for each file type:
+1. Ask the user for the name and email to put in notices (never guess them), then run
+   `SA init --name "..." --email ...`. A phone number is optional and only embedded with
+   `--include-phone`.
+2. Key creation asks for a passphrase interactively, which you cannot type. Ask the user to run
+   it themselves with the `!` prefix: `! sign-artifacts keygen` (or the `uv run --project …` /
+   `uvx …` form). Do not create an unencrypted key (`--no-passphrase`) unless the user explicitly
+   asks for one and understands the risk.
+3. Suggest publishing the public key: `SA pubkey --format json -o keys.json`.
+
+**Never read, print, copy, upload or modify anything in the `keys/` folder of the config
+directory** (`SA config path` shows where it is). It holds the private key.
+
+## 3. Signing
+
+1. Resolve the input paths and an output location. If the user gave none, use the default
+   (`<stem>.signed<ext>` beside each file) or `--out-dir signed/`. Never use `--in-place` unless
+   the user explicitly asks to overwrite originals. Inputs are otherwise never modified.
+2. Pick the mode per file type:
+
    | Type | Command | Result |
    |---|---|---|
-   | `.txt .md` and source code | `sign FILE` | notice header + signature footer comment |
+   | `.txt`, `.md`, source code | `sign FILE` | notice header + signature footer comment |
    | PNG / JPEG | `sign FILE` | visible corner notice + EXIF/XMP + embedded signature; GPS/serials stripped |
    | WebP | `sign FILE` | notice + metadata; signature in `<out>.sig` |
    | PDF | `sign FILE` | footer on every page + metadata + embedded signature |
-   | encrypted/already-signed PDF, `.json`, `.ipynb`, or any other format (`.hdr`, `.zip`, video…) | `sign FILE --sidecar-only` | file untouched; `<file>.sig` written |
-   Unknown binary types fail (exit 5) without `--sidecar-only`. Retry those with it.
-3. Run the command, e.g.:
-   ```bash
-   SA sign a.pdf b.png notes.md --out-dir output
-   SA sign raw.hdr --sidecar-only --out-dir output
-   SA sign -r folder/ --out-dir output        # recursive; outputs land flat in output/
-   ```
-   Useful options:
-   - `--include-phone`: only if the user explicitly asks. The phone is off by default for privacy.
-   - `--watermark corner|tiled|none`
-   - `--license CC-BY-4.0`
-   - `--tdm`: AI/data-mining reservation
-   - `--keep-exif`: keep GPS and serials
-   - `--dry-run`
-   - `--force`: overwrite existing outputs
-4. **Always verify what you just signed** (step below) and report each file's result.
+   | `.json`, `.ipynb`, non-UTF-8 text | `sign FILE` | file content unchanged; `.sig` written automatically |
+   | encrypted/already-signed PDF, CMYK JPEG, animated images, any other type (`.zip`, video…) | `sign FILE --sidecar-only` | file untouched; `<file>.sig` written |
 
-## Verifying
+   Unknown binary types fail (exit 5) without `--sidecar-only`; retry those with it.
+3. Run it, for example:
+
+   ```bash
+   SA sign a.pdf b.png notes.md --out-dir signed
+   SA sign data.zip --sidecar-only --out-dir signed
+   SA sign -r folder/ --out-dir signed        # recursive; skips *.signed.* and *.sig
+   ```
+
+   Options worth knowing: `--license CC-BY-4.0` (default "All rights reserved"),
+   `--tdm` (AI/text-and-data-mining reservation), `--watermark corner|tiled|none`,
+   `--keep-exif` (keeps GPS/serials, ask first), `--include-phone` (only if the user explicitly
+   asks), `--dry-run`, `--force` (overwrite existing outputs).
+4. If the passphrase is needed and there is no TTY, signing fails. Ask the user to run the
+   command with `!`, or to set up the OS keychain (`keyring` extra) or a `chmod 600`
+   `--passphrase-file`. Never ask the user to paste the passphrase into the chat.
+5. **Always verify what you just signed** (next section) and report each file's result.
+
+## 4. Verifying
 
 ```bash
-SA -q verify FILE...                         # one line per file
-SA verify FILE --sig FILE.sig                # sidecar signature (file and .sig may be in different dirs)
-SA verify --pubkey keys.json FILE            # trust ONLY the given public key (third-party style check)
-SA --json verify FILE...                     # machine-readable
+SA -q verify FILE...                  # one line per file
+SA verify FILE --sig FILE.sig         # detached signature in another place
+SA verify --pubkey keys.json FILE     # trust ONLY the given keys (checking someone else's files)
+SA --json verify FILE...              # machine-readable
 ```
 
-Exit codes:
-- `0` VALID
-- `1` INVALID: modified, damaged, revoked key or malformed signature
-- `3` UNSIGNED
-- `4` UNTRUSTED KEY: signed, but not by a trusted key
-- `5` error, e.g. an unreadable or unsupported file
+Exit codes: `0` VALID · `1` INVALID (modified, damaged, revoked key) · `3` UNSIGNED ·
+`4` UNTRUSTED KEY (signed, but not by a trusted key) · `5` error · `2` usage error.
+With several files the exit code is the most severe result.
 
-For multiple files, the exit code is the most severe result. To verify a sidecar-signed file, find its `.sig`, which is often in the output dir, and pass it with `--sig`.
+When reporting, say exactly what VALID proves: the file is unchanged since it was signed with
+that key. It does **not** prove authorship or creation date (the signing time is claimed by the
+signer). INVALID means the file changed after signing. Re-saving, re-compressing or uploading to
+social media also breaks signatures; the visible notice remains.
 
-When reporting, state exactly what VALID proves: the file is unchanged since it was signed with that key. It does **not** prove authorship or the creation date, because the signing time is claimed by the signer. If the result is INVALID, say the file was changed after signing. Re-saving, re-compressing or uploading to social media also breaks signatures; the visible notice remains.
+## 5. Inspecting
 
-## Inspecting
+`SA inspect FILE...` shows the notice, metadata, signer, key id and claimed time **without**
+verifying. Use it for "what's embedded in this file?" and always say inspect is not verification.
 
-`SA inspect FILE...` shows the notice, metadata, signer, key id and claimed time **without** verifying. Use it for "what's embedded in this file?" questions, and always say that inspect is not verification.
+## 6. Keys and trust
 
-## Public key / trust
+- `SA pubkey --format json -o keys.json` exports public keys for publishing.
+- `SA trust add keys.json` trusts someone else's keys; `SA trust list` shows trusted keys.
+- Do not run `keygen --force` (rotation), `key revoke` or `trust remove` unless the user
+  explicitly asks. Confirm first: these change the signing identity or what verifies.
 
-- `SA pubkey --format json -o keys.json` exports the public key for publishing (README, website, GitHub).
-- `SA trust add keys.json` lets someone else (or another machine) trust the key. `SA trust list` shows trusted keys.
-- Don't run `keygen`, `key revoke` or `trust remove` unless the user explicitly asks. Confirm first: these change the signing identity.
+## 7. Troubleshooting
 
-## Troubleshooting
-
-- "PDF footer: name not Latin-1": the PDF footer is Latin-1 only. Use `--sidecar-only` or set `pdf.footer = false`.
+- "PDF footer: name not Latin-1": the PDF footer is Latin-1 only. Use `--sidecar-only`, or
+  `SA config set pdf.footer false` (metadata is still written).
 - Encrypted PDF: use `--sidecar-only`.
-- An output already exists: add `--force`, or choose another `--out-dir`.
-- Behaviour details are in the project's `README.md` and `docs/ARCHITECTURE.md`.
+- Output already exists: add `--force` or pick another `--out-dir`.
+- More detail: the project README and `docs/ARCHITECTURE.md`.

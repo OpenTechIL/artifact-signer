@@ -39,11 +39,13 @@ def test_python_dash_m() -> None:
 
 def test_no_owner_pii_in_src_or_tests() -> None:
     hits = []
-    for base in ("src", "tests"):
+    # Author credit in LICENSE/pyproject/plugin manifests is fine; code, tests, examples, docs
+    # and the skill must stay free of the owner's personal data.
+    for base in ("src", "tests", "examples", "docs", "plugins/sign-artifacts/skills"):
         for p in (ROOT / base).rglob("*"):
             if (ROOT / "tests" / "files") in p.parents:
                 continue  # the user's own artifacts, never read by tests
-            if p.is_file() and p.suffix in {".py", ".toml", ".json", ".txt", ".md"}:
+            if p.is_file() and p.suffix in {".py", ".toml", ".json", ".txt", ".md", ".sh", ".yml"}:
                 text = p.read_text(encoding="utf-8", errors="replace")
                 hits += [f"{p}: {n}" for n in OWNER_NEEDLES if n in text]
     assert hits == []

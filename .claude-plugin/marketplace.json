@@ -1,18 +1,25 @@
 {
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "sign-artifacts",
   "owner": {
     "name": "Yehuda Korotkin",
-    "email": "it.is.yehuda@gmail.com"
+    "url": "https://github.com/OpenTechIL"
   },
   "metadata": {
-    "description": "Claude Code plugins for the sign-artifacts copyright signing tool."
+    "description": "Claude Code plugin for sign-artifacts: add a copyright notice and an Ed25519 signature to your files, and verify or inspect signed files.",
+    "version": "0.1.0"
   },
   "plugins": [
     {
       "name": "sign-artifacts",
       "source": "./plugins/sign-artifacts",
-      "description": "Sign files with a copyright notice and an Ed25519 signature, and verify or inspect them.",
+      "description": "Sign files with a copyright notice and an Ed25519 signature, and verify or inspect them (text, source code, PNG, JPEG, WebP, PDF, or any file via a .sig sidecar).",
       "version": "0.1.0",
+      "author": { "name": "Yehuda Korotkin", "url": "https://github.com/OpenTechIL" },
+      "homepage": "https://github.com/OpenTechIL/artifact-signer",
+      "repository": "https://github.com/OpenTechIL/artifact-signer",
+      "license": "MIT",
+      "keywords": ["copyright", "signing", "ed25519", "watermark", "verify", "provenance"],
       "category": "productivity"
     }
   ]

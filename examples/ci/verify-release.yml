@@ -1,0 +1,18 @@
+# Example GitHub Actions workflow: fail the build if a published artifact is not VALID
+# under your published public key. Copy to .github/workflows/ in YOUR project.
+#
+# Assumes:
+#   - your signed files live in dist/ (e.g. dist/report.signed.pdf)
+#   - your public keys are committed as keys.json (from `sign-artifacts pubkey --format json`)
+name: verify-signatures
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install sign-artifacts
+        run: uv tool install git+https://github.com/OpenTechIL/artifact-signer
+      - name: Verify every signed file (exit 0 only if all are VALID)
+        run: sign-artifacts verify --pubkey keys.json dist/*.signed.*

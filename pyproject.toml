@@ -7,6 +7,21 @@ authors = [{ name = "Yehuda Korotkin" }]
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
+keywords = ["copyright", "signature", "ed25519", "watermark", "provenance", "exif", "xmp", "pdf"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Security :: Cryptography",
+]
 dependencies = [
     "cryptography>=44,<52",
     "bcrypt>=4.1",
@@ -15,6 +30,12 @@ dependencies = [
     "click>=8.1,<9",
     "tomli-w>=1.0,<2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/OpenTechIL/artifact-signer"
+Repository = "https://github.com/OpenTechIL/artifact-signer"
+Issues = "https://github.com/OpenTechIL/artifact-signer/issues"
+Changelog = "https://github.com/OpenTechIL/artifact-signer/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 keyring = ["keyring>=25"]
@@ -42,7 +63,7 @@ packages = ["src/sign_artifacts"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests"]
+src = ["src", "tests", "examples"]
 extend-exclude = ["tests/files"]
 
 [tool.ruff.lint]

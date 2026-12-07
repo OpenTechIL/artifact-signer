@@ -1,7 +1,11 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
   test:
+    name: test (${{ matrix.os }}, py${{ matrix.python }})
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
@@ -13,7 +17,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl qpdf
         if: runner.os == 'Linux'
       - run: uv sync --python ${{ matrix.python }}
-      - run: uv run ruff check src tests
-      - run: uv run ruff format --check src tests
+      - run: uv run ruff check src tests examples
+      - run: uv run ruff format --check src tests examples
       - run: uv run mypy
       - run: uv run pytest --cov=sign_artifacts --cov-fail-under=80
+      - run: bash examples/quickstart.sh
+        if: runner.os == 'Linux' && matrix.python == '3.13'

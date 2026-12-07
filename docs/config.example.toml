@@ -4,9 +4,9 @@
 schema = 1
 
 [identity]
-name  = "Yehuda Korotkin"          # required
-email = "it.is.yehuda@gmail.com"   # required, always embedded
-phone = "053-813-8891"             # optional; embedded ONLY with --include-phone
+name  = "Jane Doe"                 # required
+email = "jane@example.org"         # required, always embedded
+phone = ""                         # optional; embedded ONLY with --include-phone
 url   = ""                         # optional rights/contact page -> xmpRights:WebStatement
 
 [notice]
@@ -17,7 +17,7 @@ template = "© {year} {name}. {license_phrase}"
 image_template = "© {year} {name}"
 
 [image]
-watermark = "corner"               # corner | none
+watermark = "corner"               # corner | tiled | none
 position = "bottom-right"          # bottom-right | bottom-left | top-right | top-left
 opacity = 0.6                      # 0..1
 scale = 0.035                      # font px = scale * min(w, h)

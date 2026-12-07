@@ -1,12 +1,43 @@
 # sign-artifacts
 
-Mark your own artifacts (text, Markdown, source code, PNG, JPEG, WebP, PDF) with a visible
-copyright notice and standard copyright metadata, and sign them with an Ed25519 key. Anyone with
-your public key can later check that a file is unmodified since you signed it.
+[![CI](https://github.com/OpenTechIL/artifact-signer/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenTechIL/artifact-signer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 
-> **Not legal advice.** This tool and this README are not legal advice. Copyright law (including
-> Israel's Copyright Act 2007 and Electronic Signature Law 2001) has not been reviewed for your
-> case. Before relying on any of this in a dispute, ask an IP lawyer.
+**Put your name on your work, and prove it hasn't been changed.**
+
+`sign-artifacts` is a command-line tool and Python library that marks your own files (text,
+Markdown, source code, PNG, JPEG, WebP, PDF) with a visible copyright notice and standard
+copyright metadata (EXIF, XMP, PDF Info), and signs them with an Ed25519 key. Anyone with your
+public key can later check that a file is unmodified since you signed it. Any other file type can
+be signed with a detached `.sig` file.
+
+It also ships as a [Claude Code plugin](#use-it-from-claude-code), so you can say
+"sign these files" or "is this PDF signed by me?" to Claude.
+
+```text
+$ sign-artifacts sign photo.jpg
+signed  photo.jpg -> photo.signed.jpg
+$ sign-artifacts verify photo.signed.jpg
+VALID  photo.signed.jpg
+  signer:    Jane Doe <jane@example.org>
+  ...
+```
+
+> **Not legal advice.** This tool and this README are not legal advice. Copyright law has not
+> been reviewed for your case or jurisdiction. Before relying on any of this in a dispute, ask an
+> IP lawyer.
+
+## Why
+
+- **A visible notice** (your name on the work) is the legally meaningful part in most Berne
+  Convention countries: it supports a presumption of authorship and makes an "innocent
+  infringer" defence hard to raise.
+- **Metadata** puts the same notice where image viewers, DAMs and search engines look for it.
+- **A signature** lets you show, later, that a specific file is byte-for-byte what you
+  published, using a key you published early in places you control.
+- **Privacy by default:** GPS and device serials are stripped from images; your phone number is
+  never embedded unless you ask.
 
 ## What a signature does and does not prove
 
@@ -16,7 +47,7 @@ your public key can later check that a file is unmodified since you signed it.
 | It was signed by whoever holds the private key for that key ID (key possession). | **When** the work was created. The `created` time is claimed by the signer and is not proven. |
 | | That the key belongs to a particular person. That link exists only if you publish your key early, in several places you control. |
 
-- **Copyright exists without this tool.** In Israel (and other Berne countries) copyright arises
+- **Copyright exists without this tool.** In Berne Convention countries copyright arises
   automatically when an original work is fixed. Signing creates **evidence and notice**, not rights.
 - The **visible notice** (your name on the work) is the legally important part. It is the basis
   for the presumption of authorship ("name appears on the work in the usual manner") and makes an
@@ -27,46 +58,60 @@ your public key can later check that a file is unmodified since you signed it.
 - For stronger date evidence, keep source files (RAWs, drafts, git history). Trusted timestamps
   (RFC 3161) are planned for v0.2.
 
+
 ## Install
 
 Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-git clone <this repo> sign-artifacts && cd sign-artifacts
+# As a command-line tool
+uv tool install git+https://github.com/OpenTechIL/artifact-signer
+sign-artifacts --help
+
+# Or run it once without installing
+uvx --from git+https://github.com/OpenTechIL/artifact-signer sign-artifacts --help
+
+# Or from a clone (for development)
+git clone https://github.com/OpenTechIL/artifact-signer && cd artifact-signer
 uv sync
 uv run sign-artifacts --help
 ```
 
-To install it as a command: `uv tool install .` (then use `sign-artifacts` directly).
+Optional: `exiftool` and `qpdf` are only used by some tests, never at runtime.
 
-## Quickstart
+## Quick start
+
+Want to see everything first, without touching your real config? Run the demo:
+`bash examples/quickstart.sh` (see [`examples/`](examples/)).
 
 ```sh
 # 1. Your identity (stored in ~/.config/sign-artifacts/config.toml; nothing personal is in the code)
-uv run sign-artifacts init --name "Yehuda Korotkin" --email it.is.yehuda@gmail.com --phone 053-813-8891
+sign-artifacts init --name "Jane Doe" --email jane@example.org
 
 # 2. Create your signing key (encrypted OpenSSH Ed25519; asks for a passphrase twice)
-uv run sign-artifacts keygen
+sign-artifacts keygen
 
-# 3. Export your public key + fingerprint, then publish it yourself (website, GitHub, social
+# 3. Export your public key + fingerprint and publish it yourself (website, GitHub, social
 #    profiles; note the dates). The fingerprint and instructions are printed on stderr.
-uv run sign-artifacts pubkey -o me.pub                      # one "ssh-ed25519 ..." line
-uv run sign-artifacts pubkey --format json -o keys.json     # all your keys, incl. retired/revoked
-#    (`export-pubkey` is an alias of `pubkey`)
+sign-artifacts pubkey -o me.pub                      # one "ssh-ed25519 ..." line
+sign-artifacts pubkey --format json -o keys.json     # all your keys, incl. retired/revoked
 
 # 4. Sign (inputs are never modified; output is <stem>.signed<ext>)
-uv run sign-artifacts sign photo.jpg                # -> photo.signed.jpg
-uv run sign-artifacts sign notes.md report.pdf --out-dir signed/
-uv run sign-artifacts sign art.webp                 # -> art.signed.webp + art.signed.webp.sig
-uv run sign-artifacts sign data.zip --sidecar-only  # -> data.zip.sig (file untouched)
-uv run sign-artifacts sign -r portfolio/            # every supported file in a directory
+sign-artifacts sign photo.jpg                # -> photo.signed.jpg
+sign-artifacts sign notes.md report.pdf --out-dir signed/
+sign-artifacts sign art.webp                 # -> art.signed.webp + art.signed.webp.sig
+sign-artifacts sign data.zip --sidecar-only  # -> data.zip.sig (file untouched)
+sign-artifacts sign -r portfolio/            # every supported file in a directory
 
 # 5. Verify
-uv run sign-artifacts verify photo.signed.jpg; echo $?     # 0 = VALID
-uv run sign-artifacts inspect photo.signed.jpg             # show notice/metadata, no verification
+sign-artifacts verify photo.signed.jpg; echo $?     # 0 = VALID
+sign-artifacts inspect photo.signed.jpg             # show notice/metadata, no verification
 ```
 
-The phone number is **never** embedded unless you pass `--include-phone` on that run.
+(From a clone, prefix commands with `uv run`.)
+
+A phone number, if you store one with `init --phone`, is **never** embedded unless you pass
+`--include-phone` on that run.
 
 Signing a file that is already signed **re-signs** it: the old signature is replaced, the
 visible notice is not drawn a second time, and the output shows the old signature's status.
@@ -75,8 +120,8 @@ visible notice is not drawn a second time, and the output shows the old signatur
 
 ```
 VALID  photo.signed.png
-  signer:    Test Author <author@example.invalid>
-  key:       ed25519:3f9a1c0be2d47a91  SHA256:Xb3…  (trusted: "Test Author", active)
+  signer:    Jane Doe <jane@example.org>
+  key:       ed25519:3f9a1c0be2d47a91  SHA256:Xb3…  (trusted: "Jane Doe", active)
   signed at: 2026-11-03T10:15:00Z (claimed by signer, not independently timestamped)
   sha256:    9c1e…  (png-chunk/v1, embedded)
   license:   All rights reserved.
@@ -93,9 +138,9 @@ as JSON.
 `verify` only trusts keys you pinned yourself. It never trusts the key embedded in a file.
 
 ```sh
-uv run sign-artifacts verify --pubkey keys.json report.signed.pdf     # trust only these keys
-uv run sign-artifacts trust add keys.json                              # or pin them permanently
-uv run sign-artifacts verify --json report.signed.pdf
+sign-artifacts verify --pubkey keys.json report.signed.pdf     # trust only these keys
+sign-artifacts trust add keys.json                              # or pin them permanently
+sign-artifacts verify --json report.signed.pdf
 ```
 
 `verify` exit codes: `0` VALID, `1` INVALID, `3` UNSIGNED, `4` UNTRUSTED KEY (signed, but by a
@@ -147,13 +192,13 @@ appended to. You can publish it (e.g. in a git repository) as extra dated eviden
 [`docs/config.example.toml`](docs/config.example.toml) for every field. Examples:
 
 ```sh
-uv run sign-artifacts config set notice.license CC-BY-NC-ND-4.0
-uv run sign-artifacts config set notice.year 2024-2026        # rendered "2024–2026"
-uv run sign-artifacts config set identity.url https://example.org/rights
-uv run sign-artifacts config set notice.verify_url https://example.org/keys.json   # adds a verify sentence
-uv run sign-artifacts config set notice.tdm_reservation true                       # AI/TDM reservation (off by default)
-uv run sign-artifacts config set image.watermark tiled
-uv run sign-artifacts config set image.position bottom-left
+sign-artifacts config set notice.license CC-BY-NC-ND-4.0
+sign-artifacts config set notice.year 2024-2026        # rendered "2024–2026"
+sign-artifacts config set identity.url https://example.org/rights
+sign-artifacts config set notice.verify_url https://example.org/keys.json   # adds a verify sentence
+sign-artifacts config set notice.tdm_reservation true                       # AI/TDM reservation (off by default)
+sign-artifacts config set image.watermark tiled
+sign-artifacts config set image.position bottom-left
 ```
 
 The config directory is `$SIGN_ARTIFACTS_HOME`, or `$XDG_CONFIG_HOME/sign-artifacts`, or
@@ -197,28 +242,49 @@ The config directory is `$SIGN_ARTIFACTS_HOME`, or `$XDG_CONFIG_HOME/sign-artifa
 - No trusted timestamps, no PAdES/Adobe-recognized PDF signatures, no C2PA, no legacy
   IPTC-IIM (rights go through XMP/IPTC Core and EXIF). Planned for later versions.
 - The TDM reservation is a machine-readable statement (effective in the EU under DSM Art. 4(3));
-  its effect in Israel is uncertain.
+  its effect elsewhere varies.
 - The corner watermark is easy to crop. The metadata is easy to strip. Treat the signature as
   evidence for the files you keep, not as copy protection.
 - Signing a PDF with a PDF/A declaration makes it non-conformant (a warning is printed).
 - Python cannot reliably wipe key material from memory.
-- Security review fixes (see `docs/SECURITY_REVIEW.md` and the changelog in
-  `docs/ARCHITECTURE.md`): the signature block is checked byte-for-byte, so nothing can be
+- Security review fixes (see [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) and the
+  changelog in `docs/ARCHITECTURE.md`): the signature block is checked byte-for-byte, so nothing can be
   injected into it. Text and file names from a file are escaped before printing. Renaming a
   signed text file to a type that renders differently (e.g. `.md` → `.html`) makes it INVALID.
 
-## Claude Code plugin
+## Use it from Claude Code
 
-This repo is also a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`). It provides the `sign-artifacts` plugin, whose skill `/sign-artifacts:sign` lets Claude sign, verify and inspect files with this app.
-
-Install it for this repo only (local scope, stored in `.claude/settings.local.json`, not committed):
+This repository is also a [Claude Code](https://docs.claude.com/en/docs/claude-code) plugin
+marketplace. The `sign-artifacts` plugin adds a skill, `/sign-artifacts:sign`, that signs,
+verifies and inspects files with this tool, and that Claude uses on its own when you ask to sign
+or verify something.
 
 ```bash
-claude plugin marketplace add ./ --scope local
-claude plugin install sign-artifacts@sign-artifacts --scope local
+claude plugin marketplace add OpenTechIL/artifact-signer
+claude plugin install sign-artifacts@sign-artifacts
 ```
 
-Use `--scope project` instead to share it with everyone who clones the repo, via `.claude/settings.json`. The skill runs the app from `$SIGN_ARTIFACTS_PROJECT`, which defaults to this repo's path on the author's machine. Set it if your checkout is somewhere else.
+(Inside Claude Code: `/plugin marketplace add OpenTechIL/artifact-signer`, then `/plugin`.)
+
+Then just ask: *"sign everything in ./export with CC-BY-4.0"*, *"verify dist/report.signed.pdf"*,
+*"what's embedded in this photo?"*. On first use Claude helps you run `init`; you run `keygen`
+yourself because it asks for a passphrase. The skill never reads your private key. Details:
+[`plugins/sign-artifacts/README.md`](plugins/sign-artifacts/README.md).
+
+Working on a clone? Point the skill at it with `export SIGN_ARTIFACTS_PROJECT=/path/to/clone`, or
+add the marketplace from the local path: `claude plugin marketplace add ./`.
+
+## Use it as a library
+
+```python
+from pathlib import Path
+from sign_artifacts import Status, sign_file, verify_file
+
+res = sign_file(Path("notes.md"), out_dir=Path("signed"))
+assert verify_file(res.output).status is Status.VALID
+```
+
+See [`examples/python_api.py`](examples/python_api.py).
 
 ## Development
 
@@ -226,12 +292,12 @@ Use `--scope project` instead to share it with everyone who clones the repo, via
 uv sync
 uv run pytest                 # oracle tests (exiftool, qpdf) skip if the tools are missing
 uv run pytest --cov=sign_artifacts
-uv run ruff check src tests && uv run ruff format --check src tests
+uv run ruff check src tests examples && uv run ruff format --check src tests examples
 uv run mypy
 ```
 
-Design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Requirements:
-[`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Design:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). AI coding agents: see [AGENTS.md](AGENTS.md).
 
 ### Runtime dependencies and licenses
 
@@ -251,6 +317,15 @@ Core 14 AFM metrics (free to redistribute with their notice; see
 `src/sign_artifacts/formats/_helvetica_widths.py`). The watermark uses the bundled DejaVu Sans
 unless `image.font_path` is set.
 
+
+## Contributing, security, conduct
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): setup, tests, coding rules, PR checklist.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The bundled DejaVu Sans font has its own permissive license
+(`src/sign_artifacts/fonts/LICENSE-DejaVu.txt`).

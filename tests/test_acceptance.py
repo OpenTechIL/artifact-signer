@@ -1,4 +1,4 @@
-"""QA acceptance tests (docs/QA_REPORT.md).
+"""QA acceptance tests (v0.1 black-box acceptance run; QA-nn ids are historical).
 
 Passing tests guard behaviour verified during acceptance. Tests marked
 ``xfail(strict=True)`` reproduce open bugs (QA-nn ids from the report). When a bug is fixed

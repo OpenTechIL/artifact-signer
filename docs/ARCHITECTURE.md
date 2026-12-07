@@ -1,9 +1,8 @@
 # sign-artifacts — Architecture (v0.1)
 
-Status: **Draft for PM approval, rev 2** (reconciled with PROJECT_PLAN FR-1..18, NFR-1..11, D-1..D-13) · Date: 2026-11-03
-Inputs: `docs/intents/initial.md`, `docs/PROJECT_PLAN.md` (FR/NFR, D-1..D-13 are binding), `docs/research/technical.md`, `docs/research/legal.md`.
+Status: **Implemented (v0.1).** This is the design document the code was built from. IDs such as FR-n, NFR-n, D-n (requirements and decisions from the original internal project plan), AD-n (architect decisions, §11), QA-n and DV-n are kept for traceability with tests and commit history.
 
-This is the implementation blueprint. Where it disagrees with the research docs, this document wins. Architect decisions that go beyond the plan are marked **[AD-n]** and listed in §11.
+This is the implementation blueprint. Where it disagrees with earlier research notes, this document wins. Architect decisions that go beyond the plan are marked **[AD-n]** and listed in §11.
 
 ---
 
@@ -139,9 +138,9 @@ def config_dir() -> Path:
 schema = 1
 
 [identity]
-name  = "Yehuda Korotkin"          # required
-email = "it.is.yehuda@gmail.com"   # required, always embedded (D-1)
-phone = "053-813-8891"             # optional; embedded ONLY with --include-phone
+name  = "Jane Doe"          # required
+email = "jane@example.org"   # required, always embedded (D-1)
+phone = "050-000-0000"             # optional; embedded ONLY with --include-phone
 url   = ""                         # optional rights/contact page → xmpRights:WebStatement, CiUrlWork
 
 [notice]
@@ -211,12 +210,12 @@ class Identity: name: str; email: str; phone: str | None; url: str | None   # ph
 @dataclass(frozen=True)
 class RenderedNotice:
     year: str
-    notice: str            # "© 2026 Yehuda Korotkin. All rights reserved."
-    image_text: str        # "© 2026 Yehuda Korotkin"
+    notice: str            # "© 2026 Jane Doe. All rights reserved."
+    image_text: str        # "© 2026 Jane Doe"
     license_id: str
     license_phrase: str    # "All rights reserved." | "Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)."
     license_url: str | None
-    contact: str           # "it.is.yehuda@gmail.com" or "it.is.yehuda@gmail.com | 053-813-8891"
+    contact: str           # "jane@example.org" or "jane@example.org | 050-000-0000"
     extended: str          # long statement, see below (FR-3)
     tdm_reserved: bool
     verify_url: str | None
@@ -302,9 +301,9 @@ On POSIX, `load_signer` refuses a `.key` file whose mode is not `0600` (or stric
 
 ```json
 {"v":1,"type":"sign-artifacts/keys",
- "owner":{"name":"Yehuda Korotkin","email":"it.is.yehuda@gmail.com"},
+ "owner":{"name":"Jane Doe","email":"jane@example.org"},
  "keys":[{"key_id":"ed25519:3f9a1c0be2d47a91","alg":"ed25519",
-          "pubkey":"ssh-ed25519 AAAAC3Nza... Yehuda Korotkin <it.is.yehuda@gmail.com>",
+          "pubkey":"ssh-ed25519 AAAAC3Nza... Jane Doe <jane@example.org>",
           "valid_from":"2026-11-03T10:00:00Z","valid_to":null,
           "revoked":false,"revoked_at":null,"reason":null}]}
 ```
@@ -935,11 +934,11 @@ def verify_file(path: Path, *, trust: TrustStore | None = None, sig_path: Path |
     - `st.created < tk.valid_from` → warning only
 12. **VALID.** If `st.signer` differs from the trust-store `name`/`email`, add a warning.
 
-**Human output** (FR-12, FR-13; snapshot-tested per status). The enum `UNKNOWN_KEY` is displayed as `UNTRUSTED KEY`, the PROJECT_PLAN wording. `INVALID` is displayed as `INVALID (MODIFIED)` for HASH_MISMATCH and MODIFIED_AFTER_SIGNING, and as `INVALID (<reason>)` otherwise.
+**Human output** (FR-12, FR-13; snapshot-tested per status). The enum `UNKNOWN_KEY` is displayed as `UNTRUSTED KEY`, the wording from the original project plan. `INVALID` is displayed as `INVALID (MODIFIED)` for HASH_MISMATCH and MODIFIED_AFTER_SIGNING, and as `INVALID (<reason>)` otherwise.
 ```
 VALID  photo.signed.png
-  signer:    Yehuda Korotkin <it.is.yehuda@gmail.com>
-  key:       ed25519:3f9a1c0be2d47a91  SHA256:Xb3…  (trusted: "Yehuda Korotkin", active)
+  signer:    Jane Doe <jane@example.org>
+  key:       ed25519:3f9a1c0be2d47a91  SHA256:Xb3…  (trusted: "Jane Doe", active)
   signed at: 2026-11-03T10:15:00Z (claimed by signer, not independently timestamped)
   sha256:    9c1e…  (png-chunk/v1, embedded)
   license:   All rights reserved.
@@ -1011,7 +1010,7 @@ Global options:
 
 Examples:
 ```sh
-uv run sign-artifacts init --name "Yehuda Korotkin" --email it.is.yehuda@gmail.com --phone 053-813-8891
+uv run sign-artifacts init --name "Jane Doe" --email jane@example.org --phone 050-000-0000
 uv run sign-artifacts keygen
 uv run sign-artifacts pubkey -o yehuda.pub                             # + fingerprint & publishing instructions on stderr
 uv run sign-artifacts pubkey --format json -o keys.json               # all own keys incl. retired
@@ -1150,7 +1149,7 @@ Tooling: `uv run pytest` and `uv run ruff check`, plus `uv run mypy src`, in CI 
   - Without `--include-phone`, the phone string is absent from the raw output bytes, the decompressed PDF streams (via pikepdf), the decoded statement, the XMP and the EXIF.
   - With the flag, it is present in the statement and the XMP.
 - **Secrets:** private key bytes and PEM never appear in outputs or in captured stdout/stderr.
-- **Source grep:** `src/` and `tests/` contain none of `Korotkin`, `it.is.yehuda`, `813-8891`.
+- **Source grep:** `src/` and `tests/` contain none of the owner's real name, email or phone.
 - **Licenses:** a test reads `importlib.metadata` for the runtime deps and asserts that no license string contains "GPL" (this covers GPL, AGPL and LGPL; none is expected).
 - **CLI:** exit codes for each status; `--json` schema; refusing to overwrite; `--in-place`; unsupported extension → exit 5 and no output file (FR-16).
 - **Notice golden files** (FR-3/FR-4): default, with `verify_url`, without `verify_url` (no "Authenticity" sentence), TDM on/off, CC license, year range `2024–2026`.
@@ -1371,7 +1370,7 @@ The token, statement and container formats are **unchanged**. Files signed earli
   - I-7: strict types in `keys.json` parsing.
   - I-8: dependency floors and pip-audit.
 
-## Changelog: QA acceptance fixes (docs/QA_REPORT.md)
+## Changelog: QA acceptance fixes (v0.1 acceptance run)
 
 No signature-format change. All 11 strict-xfail repros in `tests/test_acceptance.py` now pass and their markers were removed. QA-09..QA-16 got new regression tests in the same file.
 

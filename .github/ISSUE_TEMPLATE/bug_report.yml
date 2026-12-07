@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issue?** Don't file it here — see SECURITY.md.
+        Never attach private keys, passphrases or files containing personal data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands you ran (use a throwaway SIGN_ARTIFACTS_HOME if possible) and a minimal input file.
+      render: sh
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Full output, ideally with `--json`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`sign-artifacts --version`, OS and Python version"
+    validations:
+      required: true
